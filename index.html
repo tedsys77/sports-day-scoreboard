@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>체육대회 점수판</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --panel: #ffffff;
+    --ink: #14213d;
+    --muted: #6b7280;
+    --line: #e5e0d5;
+    --gold: #f2b705;
+    --shadow: 0 6px 20px rgba(20, 33, 61, .08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1626; --panel: #18223a; --ink: #f1f3f8; --muted: #9aa3b5;
+      --line: #2a3654; --shadow: 0 6px 20px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1626; --panel: #18223a; --ink: #f1f3f8; --muted: #9aa3b5;
+    --line: #2a3654; --shadow: 0 6px 20px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans KR", system-ui, sans-serif;
+    min-height: 100vh;
+    padding: max(16px, env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 16px; flex-wrap: wrap;
+  }
+  h1 {
+    font-family: "Black Han Sans", sans-serif; font-weight: 400;
+    font-size: clamp(28px, 6vw, 44px); margin: 0; letter-spacing: 1px;
+    cursor: text;
+  }
+  .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    border-radius: 10px; padding: 8px 12px; cursor: pointer; font-weight: 700; font-size: 14px;
+  }
+  button:active { transform: scale(.97); }
+  button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  /* 순위 막대 */
+  .standings {
+    background: var(--panel); border-radius: 16px; box-shadow: var(--shadow);
+    padding: 14px 16px; margin-bottom: 16px;
+  }
+  .bar-row { display: grid; grid-template-columns: 44px 72px 1fr 64px; align-items: center; gap: 8px; margin: 6px 0; }
+  .rank { font-family: "Black Han Sans", sans-serif; font-size: 22px; text-align: center; }
+  .rank.r1 { color: var(--gold); }
+  .bar-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { height: 14px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width .5s ease; }
+  .bar-score { text-align: right; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+  /* 팀 카드 */
+  .teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--panel); border-radius: 18px; box-shadow: var(--shadow);
+    overflow: hidden; display: flex; flex-direction: column; position: relative;
+  }
+  .card-top { padding: 12px 14px; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .team-name {
+    font-family: "Black Han Sans", sans-serif; font-size: 26px; background: transparent; border: none;
+    color: inherit; width: 100%; padding: 0; outline: none;
+  }
+  .team-name:focus { border-bottom: 2px dashed rgba(255,255,255,.7); }
+  .crown { font-size: 24px; visibility: hidden; }
+  .card.leader .crown { visibility: visible; }
+  .score {
+    font-family: "Black Han Sans", sans-serif; font-size: clamp(64px, 14vw, 96px);
+    text-align: center; line-height: 1; padding: 18px 0 10px; font-variant-numeric: tabular-nums;
+    transition: transform .15s;
+  }
+  .score.bump { transform: scale(1.12); }
+  .btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 12px 12px; }
+  .btns button { padding: 12px 0; font-size: 16px; }
+  .btns button.plus { color: #fff; border: none; }
+  .card-foot { display: flex; justify-content: space-between; align-items: center; padding: 0 12px 12px; gap: 6px; }
+  .custom { display: flex; gap: 6px; flex: 1; }
+  .custom input {
+    width: 100%; min-width: 0; font: inherit; padding: 8px 10px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  }
+  .del { color: var(--muted); font-weight: 400; }
+  .color-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255,255,255,.8); padding: 0; flex: none; }
+
+  /* 기록 */
+  .log {
+    background: var(--panel); border-radius: 16px; box-shadow: var(--shadow);
+    padding: 14px 16px; margin-top: 16px;
+  }
+  .log h2 { font-size: 16px; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
+  .log ul { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; }
+  .log li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .log li:first-child { border-top: none; }
+  .log .t { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pos { color: #16a34a; font-weight: 900; }
+  .neg { color: #dc2626; font-weight: 900; }
+  .empty { color: var(--muted); font-size: 14px; }
+
+  /* 전광판 모드: 버튼 숨기고 점수만 크게 */
+  body.board .tools button:not(#boardBtn), body.board .btns, body.board .card-foot, body.board .log { display: none; }
+  body.board .score { font-size: clamp(90px, 22vw, 200px); padding: 30px 0; }
+  body.board .team-name { pointer-events: none; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-weight: 700;
+    opacity: 0; transition: .25s; pointer-events: none; font-size: 14px; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 480px) {
+    .bar-row { grid-template-columns: 34px 60px 1fr 52px; }
+    .tools button { padding: 7px 10px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="title" contenteditable="true" spellcheck="false">체육대회 점수판</h1>
+      <div class="sub">제목과 팀 이름은 눌러서 고칠 수 있어요</div>
+    </div>
+    <div class="tools">
+      <button id="addBtn">＋ 팀 추가</button>
+      <button id="undoBtn">↶ 되돌리기</button>
+      <button id="resetBtn">초기화</button>
+      <button id="boardBtn" class="primary">전광판 모드</button>
+    </div>
+  </header>
+
+  <section class="standings" id="standings"></section>
+  <section class="teams" id="teams"></section>
+
+  <section class="log">
+    <h2>점수 기록 <span class="t" id="logCount"></span></h2>
+    <ul id="log"></ul>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = "sportsday-scoreboard-v1";
+const PALETTE = ["#1d4ed8", "#dc2626", "#16a34a", "#d97706", "#7c3aed", "#0891b2", "#db2777", "#4b5563"];
+const DEFAULT = {
+  title: "체육대회 점수판",
+  teams: [
+    { id: 1, name: "청팀", color: "#1d4ed8", score: 0 },
+    { id: 2, name: "백팀", color: "#4b5563", score: 0 },
+    { id: 3, name: "홍팀", color: "#dc2626", score: 0 },
+    { id: 4, name: "황팀", color: "#d97706", score: 0 },
+  ],
+  log: [],
+  nextId: 5,
+};
+
+let state;
+try { state = JSON.parse(localStorage.getItem(KEY)) || structuredClone(DEFAULT); }
+catch { state = structuredClone(DEFAULT); }
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+}
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("show"), 1400);
+}
+
+function addPoints(id, pts) {
+  const team = state.teams.find(t => t.id === id);
+  if (!team || !pts) return;
+  team.score += pts;
+  state.log.unshift({ id, name: team.name, pts, time: Date.now() });
+  state.log = state.log.slice(0, 300);
+  save(); render();
+  const el = document.querySelector(`[data-score="${id}"]`);
+  if (el) { el.classList.add("bump"); setTimeout(() => el.classList.remove("bump"), 150); }
+  if (navigator.vibrate) navigator.vibrate(15);
+}
+
+function render() {
+  $("#title").textContent = state.title;
+  document.title = state.title;
+
+  const max = Math.max(...state.teams.map(t => t.score), 0);
+  const sorted = [...state.teams].sort((a, b) => b.score - a.score);
+
+  // 순위 (동점은 같은 순위)
+  let prevScore = null, prevRank = 0;
+  $("#standings").innerHTML = sorted.map((t, i) => {
+    const rank = t.score === prevScore ? prevRank : i + 1;
+    prevScore = t.score; prevRank = rank;
+    const w = max > 0 ? Math.max(0, t.score) / max * 100 : 0;
+    return `<div class="bar-row">
+      <div class="rank ${rank === 1 && max > 0 ? "r1" : ""}">${rank}위</div>
+      <div class="bar-name">${esc(t.name)}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${t.color}"></div></div>
+      <div class="bar-score">${t.score}점</div>
+    </div>`;
+  }).join("") || `<div class="empty">팀을 추가해 주세요</div>`;
+
+  // 팀 카드 (입력 중이면 카드 다시 그리지 않음)
+  const focused = document.activeElement;
+  const editing = focused && focused.closest && focused.closest("#teams");
+  if (!editing || document.querySelectorAll("#teams .card").length !== state.teams.length) {
+    $("#teams").innerHTML = state.teams.map(t => `
+      <div class="card" data-id="${t.id}">
+        <div class="card-top" style="background:${t.color}">
+          <input class="team-name" value="${esc(t.name)}" data-name="${t.id}" aria-label="팀 이름">
+          <span class="crown">👑</span>
+          <input type="color" class="color-dot" value="${t.color}" data-color="${t.id}" aria-label="팀 색">
+        </div>
+        <div class="score" data-score="${t.id}">${t.score}</div>
+        <div class="btns">
+          <button class="plus" style="background:${t.color}" data-add="${t.id}" data-pts="1">+1</button>
+          <button class="plus" style="background:${t.color}" data-add="${t.id}" data-pts="5">+5</button>
+          <button class="plus" style="background:${t.color}" data-add="${t.id}" data-pts="10">+10</button>
+          <button data-add="${t.id}" data-pts="-1">−1</button>
+        </div>
+        <div class="card-foot">
+          <form class="custom" data-custom="${t.id}">
+            <input type="number" inputmode="numeric" placeholder="점수 직접 입력 (예: 30, -5)" aria-label="점수 직접 입력">
+            <button type="submit">반영</button>
+          </form>
+          <button class="del" data-del="${t.id}" title="팀 삭제">삭제</button>
+        </div>
+      </div>`).join("");
+  } else {
+    state.teams.forEach(t => {
+      const s = document.querySelector(`[data-score="${t.id}"]`);
+      if (s) s.textContent = t.score;
+    });
+  }
+  document.querySelectorAll("#teams .card").forEach(c => {
+    const t = state.teams.find(x => x.id === +c.dataset.id);
+    c.classList.toggle("leader", !!t && max > 0 && t.score === max);
+  });
+
+  // 기록
+  $("#logCount").textContent = state.log.length ? `${state.log.length}건` : "";
+  $("#log").innerHTML = state.log.length
+    ? state.log.slice(0, 100).map(l => {
+        const d = new Date(l.time);
+        const hm = d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+        return `<li><span><b>${esc(l.name)}</b> <span class="${l.pts > 0 ? "pos" : "neg"}">${l.pts > 0 ? "+" : ""}${l.pts}</span></span><span class="t">${hm}</span></li>`;
+      }).join("")
+    : `<li class="empty">아직 기록이 없어요</li>`;
+}
+
+// 이벤트
+$("#teams").addEventListener("click", (e) => {
+  const add = e.target.closest("[data-add]");
+  if (add) return addPoints(+add.dataset.add, +add.dataset.pts);
+  const del = e.target.closest("[data-del]");
+  if (del) {
+    const t = state.teams.find(x => x.id === +del.dataset.del);
+    if (t && confirm(`'${t.name}'을(를) 삭제할까요?`)) {
+      state.teams = state.teams.filter(x => x !== t);
+      save(); render();
+    }
+  }
+});
+$("#teams").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const form = e.target.closest("[data-custom]");
+  const input = form.querySelector("input");
+  const v = parseInt(input.value, 10);
+  if (!Number.isNaN(v) && v !== 0) { addPoints(+form.dataset.custom, v); input.value = ""; input.blur(); }
+});
+$("#teams").addEventListener("input", (e) => {
+  if (e.target.dataset.name) {
+    const t = state.teams.find(x => x.id === +e.target.dataset.name);
+    t.name = e.target.value.trim() || "이름 없음";
+    save(); render();
+  }
+  if (e.target.dataset.color) {
+    const t = state.teams.find(x => x.id === +e.target.dataset.color);
+    t.color = e.target.value;
+    save(); e.target.blur(); render();
+  }
+});
+$("#teams").addEventListener("change", (e) => {
+  if (e.target.dataset.color || e.target.dataset.name) { e.target.blur(); render(); }
+});
+
+$("#title").addEventListener("input", () => {
+  state.title = $("#title").textContent.trim() || "체육대회 점수판";
+  document.title = state.title; save();
+});
+$("#title").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
+
+$("#addBtn").addEventListener("click", () => {
+  const color = PALETTE[state.teams.length % PALETTE.length];
+  state.teams.push({ id: state.nextId++, name: `${state.teams.length + 1}팀`, color, score: 0 });
+  save(); render();
+});
+$("#undoBtn").addEventListener("click", () => {
+  const last = state.log.shift();
+  if (!last) return toast("되돌릴 기록이 없어요");
+  const t = state.teams.find(x => x.id === last.id);
+  if (t) t.score -= last.pts;
+  save(); render();
+  toast(`${last.name} ${last.pts > 0 ? "+" : ""}${last.pts} 취소`);
+});
+$("#resetBtn").addEventListener("click", () => {
+  if (!confirm("모든 점수와 기록을 0으로 돌릴까요? (팀은 그대로 남아요)")) return;
+  state.teams.forEach(t => t.score = 0);
+  state.log = [];
+  save(); render(); toast("초기화했어요");
+});
+$("#boardBtn").addEventListener("click", () => {
+  const on = document.body.classList.toggle("board");
+  $("#boardBtn").textContent = on ? "편집 모드" : "전광판 모드";
+  if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+});
+
+render();
+</script>
+</body>
+</html>
